@@ -7,10 +7,10 @@ import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
 import org.openqa.selenium.chrome.ChromeOptions;
+
 import java.time.Duration;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class GreenCityNegativeRegistrationTest {
     private static WebDriver driver;
@@ -25,7 +25,7 @@ class GreenCityNegativeRegistrationTest {
             options.addArguments("--disable-dev-shm-usage");
             options.addArguments("--window-size=1920,1080");
         }
-        
+
         driver = WebDriverManager.chromedriver().capabilities(options).create();
         driver.manage().window().maximize();
         // At this stage, we are not using complex waits, so we just maximize the window
@@ -35,7 +35,7 @@ class GreenCityNegativeRegistrationTest {
     void openRegistrationForm() throws InterruptedException {
         // 1. Open the main page
         driver.navigate().to("https://www.greencity.cx.ua/#/greenCity");
-        
+
         // Bad practice: using a delay to allow the page to load completely.
         // This is necessary because the site may load slowly.
         Thread.sleep(5000);
@@ -62,49 +62,309 @@ class GreenCityNegativeRegistrationTest {
         Thread.sleep(1000);
 
         // Check that the error for email appeared
-        assertEmailErrorVisible();
+        assertEmailWrongErrorVisible();
         // Check that the registration button is disabled (or registration did not occur)
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Email is empty → email error")
+    void shouldShowErrorForEmptyEmail() throws InterruptedException {
+        typeEmail("");
+        typeUsername("ValidUsername");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+
+        Thread.sleep(1000);
+        assertEmailRequiredErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Invalid email format (without .com) → email error")
+    void shouldShowErrorForNoDomain() throws InterruptedException {
+        typeEmail("invalid@");
+        typeUsername("ValidUsername");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+
+        Thread.sleep(1000);
+
+        assertEmailWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Invalid email format (with spaces) → email error")
+    void shouldShowErrorForEmailWithSpaces() throws InterruptedException {
+        typeEmail("test user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+
+        Thread.sleep(1000);
+
+        assertEmailWrongErrorVisible();
         assertSignUpButtonDisabled();
     }
 
     @Test
     @DisplayName("All fields empty → required errors shown")
     void shouldShowErrorsForAllEmptyFields() throws InterruptedException {
-        // TODO:
-        // 1. Click each field or try to click Sign Up
-        // 2. Check assertEmailErrorVisible(), assertUsernameErrorVisible(), etc.
+        driver.findElement(By.id("firstName")).click();
+        driver.findElement(By.id("email")).click();
+        driver.findElement(By.id("password")).click();
+        driver.findElement(By.id("repeatPassword")).click();
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+
+        assertEmailRequiredErrorVisible();
+        assertUsernameRequiredErrorVisible();
+        assertPasswordWrongErrorVisible();
+        assertRepeatPasswordRequiredErrorVisible();
+        assertSignUpButtonDisabled();
     }
 
     @Test
     @DisplayName("Empty username → username required")
     void shouldShowErrorForEmptyUsername() throws InterruptedException {
-        // TODO:
-        // 1. Enter valid email and passwords
-        // 2. Leave username empty (or click and leave)
-        // 3. assertUsernameErrorVisible()
+        typeEmail("user@gmail.com");
+        typeUsername("");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameRequiredErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Username > 30 characters → username invalid")
+    void shouldShowErrorForLongerUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("abcdefghijklmnopqrstuvwxyz12345");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Username starts with dot → username invalid")
+    void shouldShowErrorForStartsWithDotUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername(".testuser");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Username ends with dot → username invalid")
+    void shouldShowErrorForEndsWithDotUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("testuser.");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Consecutive dots → username invalid")
+    void shouldShowErrorForConsecutiveDotsUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("tes..tuser");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Double hyphen → username invalid")
+    void shouldShowErrorForDoubleHyphenUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("test--user");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Double apostrophe → username invalid")
+    void shouldShowErrorForDoubleApostropheUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("test''user");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Invalid characters → username invalid")
+    void shouldShowErrorForInvalidCharactersUsername() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("test@user");
+        typePassword("ValidPass123!");
+        typeConfirm("ValidPass123!");
+        Thread.sleep(1000);
+        assertUsernameWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+
+    @Test
+    @DisplayName("Empty password → password rule error -> repeat password error")
+    void shouldShowErrorForEmptyPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("");
+        typeConfirm("ValidPass123!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertPasswordFirstErrorVisible();
+        assertSignUpButtonDisabled();
     }
 
     @Test
     @DisplayName("Short password (<8) → password rule error")
     void shouldShowErrorForShortPassword() throws InterruptedException {
-        // TODO:
-        // Enter a password like "123" and check for the error
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("Test1!");
+        typeConfirm("Test1!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
     }
 
     @Test
-    @DisplayName("Password with space → password rule error")
-    void shouldShowErrorForPasswordWithSpace() throws InterruptedException {
-        // Check a specific password validation rule
+    @DisplayName("Too long password (>20) → password rule error")
+    void shouldShowErrorForLongPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("TestPassword1234567890!");
+        typeConfirm("TestPassword1234567890!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("No uppercase → password rule error")
+    void shouldShowErrorForNoUppercasePassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("test1234!");
+        typeConfirm("test1234!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("No lowercase → password rule error")
+    void shouldShowErrorForNoLowercasePassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("TEST1234!");
+        typeConfirm("TEST1234!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("No digit → password rule error")
+    void shouldShowErrorForNoDigitPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("TestPass!");
+        typeConfirm("TestPass!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("No special character → password rule error")
+    void shouldShowErrorForNoCharacterPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("Test1234");
+        typeConfirm("Test1234");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+
+    @Test
+    @DisplayName("Contains spaces → password rule error")
+    void shouldShowErrorForSpacesPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("Test 1234!");
+        typeConfirm("Test 1234!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
+    }
+    @Test
+    @DisplayName("Empty field → repeat password error")
+    void shouldShowErrorForEmptyRepeatPassword() throws InterruptedException {
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("Test1234!");
+        typeConfirm("");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertRepeatPasswordRequiredErrorVisible();
+        assertSignUpButtonDisabled();
     }
 
     @Test
     @DisplayName("Confirm password mismatch → confirm error")
     void shouldShowErrorForPasswordMismatch() throws InterruptedException {
-        // Enter different passwords in the Password and Confirm Password fields
+        typeEmail("user@gmail.com");
+        typeUsername("ValidUsername");
+        typePassword("Test1234!");
+        typeConfirm("Test12345!");
+        driver.findElement(By.tagName("body")).click();
+
+        Thread.sleep(1000);
+        assertRepeatPasswordWrongErrorVisible();
+        assertSignUpButtonDisabled();
     }
 
-    // --- HELPERS (Helper methods) ---
-    // This is the first step towards structuring code before learning Page Object
+// --- HELPERS (Helper methods) ---
+// This is the first step towards structuring code before learning Page Object
 
     private void typeEmail(String value) {
         WebElement field = driver.findElement(By.id("email"));
@@ -134,16 +394,52 @@ class GreenCityNegativeRegistrationTest {
         driver.findElement(By.cssSelector("button[type='submit'].greenStyle")).click();
     }
 
-    private void assertEmailErrorVisible() {
+    private void assertEmailWrongErrorVisible() {
         WebElement error = driver.findElement(By.id("email-err-msg"));
         assertTrue(error.isDisplayed(), "Email error message should be visible");
-        // contains("required") or other text to avoid dependency on the full phrase
         assertTrue(error.getText().toLowerCase().contains("check") || error.getText().toLowerCase().contains("correctly"));
     }
 
-    private void assertUsernameErrorVisible() {
-        // Find the error element for the username (id may differ, check on the site)
-        // For example: driver.findElement(By.xpath("//input[@id='firstName']/following-sibling::div"))
+    private void assertEmailRequiredErrorVisible() {
+        WebElement error = driver.findElement(By.id("email-err-msg"));
+        assertTrue(error.isDisplayed(), "Email error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("email") || error.getText().toLowerCase().contains("required"));
+    }
+
+    private void assertUsernameWrongErrorVisible() {
+        WebElement error = driver.findElement(By.id("firstname-err-msg"));
+        assertTrue(error.isDisplayed(), "Username error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("name") || error.getText().toLowerCase().contains("must be"));
+    }
+
+    private void assertUsernameRequiredErrorVisible() {
+        WebElement error = driver.findElement(By.id("firstname-err-msg"));
+        assertTrue(error.isDisplayed(), "Username error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("name") || error.getText().toLowerCase().contains("required"));
+    }
+
+    private void assertPasswordWrongErrorVisible() {
+        WebElement error = driver.findElement(By.cssSelector(".password-not-valid"));
+        assertTrue(error.isDisplayed(), "Password error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("password") || error.getText().toLowerCase().contains("contain"));
+    }
+
+    private void assertRepeatPasswordRequiredErrorVisible() {
+        WebElement error = driver.findElement(By.id("confirm-err-msg"));
+        assertTrue(error.isDisplayed(), "Password error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("field") || error.getText().toLowerCase().contains("required"));
+    }
+
+    private void assertRepeatPasswordWrongErrorVisible() {
+        WebElement error = driver.findElement(By.id("confirm-err-msg"));
+        assertTrue(error.isDisplayed(), "Password error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("passwords") || error.getText().toLowerCase().contains("match"));
+    }
+
+    private void assertPasswordFirstErrorVisible() {
+        WebElement error = driver.findElement(By.id("confirm-err-msg"));
+        assertTrue(error.isDisplayed(), "Password error message should be visible");
+        assertTrue(error.getText().toLowerCase().contains("password") || error.getText().toLowerCase().contains("first"));
     }
 
     private void assertSignUpButtonDisabled() {
